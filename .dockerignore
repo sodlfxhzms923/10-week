@@ -1,0 +1,8 @@
+.git
+.github
+node_modules
+docs
+README.md
+LICENSE
+.env
+.env.*
