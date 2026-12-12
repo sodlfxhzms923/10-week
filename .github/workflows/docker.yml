@@ -1,0 +1,51 @@
+name: Docker Build and Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Build Docker image
+        run: |
+          docker build -t frontend:test .
+
+      - name: Run container
+        run: |
+          docker run -d --name frontend-test -p 8080:80 frontend:test
+
+      - name: Health check
+        run: |
+          curl --fail --retry 10 --retry-connrefused \
+            http://localhost:8080/ -o response.html
+          grep -q "Cloud Deployment Dashboard" response.html
+
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+          docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Tag and push image
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
+
+          docker tag frontend:test "$IMAGE:latest"
+          docker tag frontend:test "$IMAGE:$GITHUB_SHA"
+
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f frontend-test || true
