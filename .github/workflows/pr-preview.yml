@@ -1,0 +1,17 @@
+name: PR Preview Trigger
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Request preview deployment
+        run: echo "PR preview deployment requested"
