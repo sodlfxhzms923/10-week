@@ -43,5 +43,35 @@
         <h2>Serverless API</h2>
         <p id="api-status">Not configured</p>
     </div>
+<script>
+    const API_URL = "10-week-api.cooltime0923.workers.dev/api/health";
+
+    async function checkHealth() {
+        const status = document.getElementById("api-status");
+
+        try {
+            const response = await fetch(API_URL);
+
+            if (!response.ok) {
+                throw new Error("HTTP error");
+            }
+
+            const data = await response.json();
+
+            if (data.status !== "healthy") {
+                throw new Error("Unhealthy service");
+            }
+
+            status.textContent = "ONLINE - Cloudflare Workers";
+            status.style.color = "#4ade80";
+        } catch (error) {
+            status.textContent = "OFFLINE";
+            status.style.color = "#f87171";
+        }
+    }
+
+    checkHealth();
+    setInterval(checkHealth, 30000);
+</script>
 </body>
 </html>
