@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Deployment Dashboard</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .card {
+            background: #1e293b;
+            padding: 30px;
+            margin: 20px auto;
+            max-width: 500px;
+            border-radius: 12px;
+        }
+        .status {
+            color: #4ade80;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cloud Deployment Dashboard</h1>
+
+    <div class="card">
+        <h2>Frontend</h2>
+        <p class="status">ONLINE</p>
+        <p>GitHub Pages</p>
+    </div>
+
+    <div class="card">
+        <h2>Deployment Environment</h2>
+        <p>Production</p>
+        <p>Version 1.0.0</p>
+    </div>
+
+    <div class="card">
+        <h2>Serverless API</h2>
+        <p id="api-status">Not configured</p>
+    </div>
+</body>
+</html>
