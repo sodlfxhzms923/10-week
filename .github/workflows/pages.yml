@@ -3,10 +3,14 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -16,6 +20,10 @@ concurrency:
 
 jobs:
   deploy:
+    if: >
+      github.event_name != 'pull_request_target' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+
     runs-on: ubuntu-latest
 
     environment:
@@ -23,16 +31,48 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout repository
+      - name: Checkout production
         uses: actions/checkout@v5
+        with:
+          ref: main
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload frontend
+      - name: Prepare production site
+        run: |
+          mkdir -p site
+          cp -a frontend/. site/
+
+      - name: Generate PR previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" |
+          jq -r --arg repo "$GITHUB_REPOSITORY" \
+            '.[] | select(.head.repo.full_name == $repo) | .number' \
+            > "$RUNNER_TEMP/preview-prs.txt"
+
+          while read -r pr; do
+            git fetch origin "refs/pull/$pr/head"
+
+            mkdir -p "site/previews/pr-$pr"
+
+            git archive FETCH_HEAD:frontend |
+              tar -x -C "site/previews/pr-$pr"
+
+            sed -i "s|<p>Production</p>|<p>Preview - PR #$pr</p>|" \
+              "site/previews/pr-$pr/index.html"
+
+            echo "Preview: /previews/pr-$pr/" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done < "$RUNNER_TEMP/preview-prs.txt"
+
+      - name: Upload frontend and previews
         uses: actions/upload-pages-artifact@v4
         with:
-          path: frontend
+          path: site
 
       - name: Deploy to GitHub Pages
         id: deployment
